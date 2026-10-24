@@ -1,15 +1,12 @@
 <script>
-    import "@fontsource/inter";
-    import "@fontsource/outfit";
-    import "@fontsource/jetbrains-mono";
-
-    import "@fontsource/outfit/600.css";
-    import "@fontsource/outfit/700.css";
+    import "@fontsource-variable/inter";
+    import "@fontsource-variable/outfit";
 
     import "../app.css";
     import "../theme.css";
 
     import { onMount } from "svelte";
+    import { Tooltip } from "bits-ui";
 
     onMount(() => {
         // Disable context menu
@@ -19,4 +16,6 @@
     });
 </script>
 
-<slot />
+<Tooltip.Provider delayDuration={400}>
+    <slot />
+</Tooltip.Provider>

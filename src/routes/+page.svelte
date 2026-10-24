@@ -4,7 +4,9 @@
   import { settings, supportedInhibitors, toggleInhibitor, togglePause } from "$lib/settings";
   import { actionOptions } from "$lib/actions";
   import TitleBar from "$lib/components/TitleBar.svelte";
-  import Dropdown from "$lib/components/Dropdown.svelte";
+  import Select from "$lib/components/Select.svelte";
+  import Slider from "$lib/components/Slider.svelte";
+  import Switch from "$lib/components/Switch.svelte";
 
   const SHUTDOWN_CONFIRM_MS = 3000;
 
@@ -43,7 +45,7 @@
         <button class="dfg-button action-btn" onclick={() => performAction("lock_and_sleep")}>Lock & Sleep</button>
         <button class="dfg-button action-btn" onclick={() => performAction("suspend")}>Suspend</button>
         <button
-            class="dfg-button danger-btn {confirmingShutdown ? "is-confirming" : ""}"
+            class="dfg-button dfg-button-danger danger-btn {confirmingShutdown ? "is-confirming" : ""}"
             onclick={onShutdownClick}
         >
             {confirmingShutdown ? "Click again to shut down" : "Shutdown"}
@@ -56,44 +58,39 @@
   <!-- System Behaviors -->
   <section class="settings-group">
       <div class="row-between">
-          <h2 class="dfg-title-2">Launch on Boot</h2>
-          <button
-              class="dfg-button status-toggle {$settings.isAutostart ? "is-on" : "is-off"}" 
-              onclick={() => toggleAutoStart(settings)}
-          >
-              {$settings.isAutostart ? "Enabled" : "Disabled"}
-          </button>
+          <h2 class="dfg-title-2" id="autostart-label">Launch on Boot</h2>
+          <Switch
+              bind:checked={() => $settings.isAutostart, () => toggleAutoStart(settings)}
+              ariaLabelledby="autostart-label"
+          />
       </div>
 
       <div class="row-between">
-          <h2 class="dfg-title-2">Auto Timer</h2>
-          <button
-              class="dfg-button status-toggle {$settings.isPaused ? "is-off" : "is-on"}" 
-              onclick={() => togglePause(settings)}
-          >
-              {$settings.isPaused ? "Paused" : "Active"}
-          </button>
-      </div>
-
-      <div class="control-row">
-          <label class="dfg-body-1" for="timeout-slider">
-              Idle Timeout: <span class="branding">{$settings.timeoutMinutes} min</span>
-          </label>
-          <input
-              id="timeout-slider"
-              type="range"
-              min="1"
-              max="120"
-              bind:value={$settings.timeoutMinutes}
+          <h2 class="dfg-title-2" id="timer-label">Auto Timer</h2>
+          <Switch
+              bind:checked={() => !$settings.isPaused, () => togglePause(settings)}
+              ariaLabelledby="timer-label"
           />
       </div>
 
       <div class="control-row">
-          <label class="dfg-body-1" id="action-label">Action on Timeout</label>
-          <Dropdown 
-              options={actionOptions} 
-              bind:value={$settings.selectedAction} 
-              ariaLabelledby="action-label" 
+          <span class="dfg-body-1" id="timeout-label">
+              Idle Timeout: <span class="dfg-text-brand">{$settings.timeoutMinutes} min</span>
+          </span>
+          <Slider
+              bind:value={$settings.timeoutMinutes}
+              min={1}
+              max={120}
+              ariaLabelledby="timeout-label"
+          />
+      </div>
+
+      <div class="control-row">
+          <span class="dfg-body-1" id="action-label">Action on Timeout</span>
+          <Select
+              options={actionOptions}
+              bind:value={$settings.selectedAction}
+              ariaLabelledby="action-label"
           />
       </div>
   </section>
@@ -107,30 +104,26 @@
       {#if $supportedInhibitors.fullscreen}
       <div class="row-between">
           <div class="inhibitor-label">
-              <span class="dfg-body-1">Fullscreen App</span>
-              <span class="dfg-caption-1 hint">Games, presentations, fullscreen video</span>
+              <span class="dfg-body-1" id="fullscreen-label">Fullscreen App</span>
+              <span class="dfg-body-2 dfg-text-muted">Games, presentations, fullscreen video</span>
           </div>
-          <button
-              class="dfg-button status-toggle {$settings.inhibitors.fullscreen ? "is-on" : "is-off"}"
-              onclick={() => toggleInhibitor(settings, "fullscreen")}
-          >
-              {$settings.inhibitors.fullscreen ? "Enabled" : "Disabled"}
-          </button>
+          <Switch
+              bind:checked={() => $settings.inhibitors.fullscreen, () => toggleInhibitor(settings, "fullscreen")}
+              ariaLabelledby="fullscreen-label"
+          />
       </div>
       {/if}
 
       {#if $supportedInhibitors.wakeLocks}
       <div class="row-between">
           <div class="inhibitor-label">
-              <span class="dfg-body-1">App Keeping Screen On</span>
-              <span class="dfg-caption-1 hint">Video playback, calls, media players</span>
+              <span class="dfg-body-1" id="wake-locks-label">App Keeping Screen On</span>
+              <span class="dfg-body-2 dfg-text-muted">Video playback, calls, media players</span>
           </div>
-          <button
-              class="dfg-button status-toggle {$settings.inhibitors.wakeLocks ? "is-on" : "is-off"}"
-              onclick={() => toggleInhibitor(settings, "wakeLocks")}
-          >
-              {$settings.inhibitors.wakeLocks ? "Enabled" : "Disabled"}
-          </button>
+          <Switch
+              bind:checked={() => $settings.inhibitors.wakeLocks, () => toggleInhibitor(settings, "wakeLocks")}
+              ariaLabelledby="wake-locks-label"
+          />
       </div>
       {/if}
   </section>
@@ -138,7 +131,7 @@
 </main>
 {:else}
   <div class="loading-state">
-      <span class="dfg-body-1" style="color: var(--dfg-text-faded);">Loading settings...</span>
+      <span class="dfg-body-1 dfg-text-muted">Loading settings...</span>
   </div>
 {/if}
 
@@ -153,21 +146,20 @@
   .panel {
       display: flex;
       flex-direction: column;
-      padding: 10px 24px 24px 24px;
-      gap: 24px;
+      padding: 10px var(--dfg-space-5) var(--dfg-space-5);
+      gap: var(--dfg-space-5);
   }
 
   .divider {
       border: 0;
       height: 1px;
-      background: var(--dfg-background-2);
-      margin: 0;
+      background: var(--dfg-border);
   }
 
   .settings-group {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--dfg-space-4);
 
       .row-between {
           display: flex;
@@ -185,36 +177,19 @@
           display: flex;
           flex-direction: column;
           gap: 2px;
-
-          .hint {
-              color: var(--dfg-text-faded);
-          }
       }
 
       .action-btn {
-          padding: 12px 0;
-          font-family: "Inter", sans-serif;
-          font-size: 14px;
-          font-weight: 600;
-          letter-spacing: 0.25px;
+          padding: 10px 0;
       }
 
       .danger-btn {
-          padding: 12px 0;
-          font-family: "Inter", sans-serif;
-          font-size: 14px;
-          font-weight: 600;
-          letter-spacing: 0.25px;
-          background: var(--dfg-background-2);
-          color: var(--dfg-danger);
-          transition: all 0.2s ease-in-out;
-
+          padding: 10px 0;
           grid-column: span 2;
 
-          &:hover,
           &.is-confirming {
               background: var(--dfg-danger);
-              color: var(--dfg-text);
+              color: var(--dfg-on-danger);
           }
       }
 
@@ -222,48 +197,6 @@
           display: flex;
           flex-direction: column;
           gap: 10px;
-      }
-
-      .status-toggle {
-          padding: 6px 16px;
-          font-family: "Inter", sans-serif;
-          font-size: 14px;
-          font-weight: 600;
-          width: 100px;
-          transition: all 0.2s;
-
-          &.is-on {
-              color: var(--dfg-on);
-              border: 1px solid var(--dfg-on);
-          }
-
-          &.is-off {
-              color: var(--dfg-error);
-              border: 1px solid var(--dfg-error);
-          }
-      }
-
-      input[type="range"] {
-          width: 100%;
-          background: transparent;
-
-          &::-webkit-slider-thumb {
-              -webkit-appearance: none;
-              height: 16px;
-              width: 16px;
-              border-radius: 50%;
-              background: var(--dfg-primary);
-              cursor: pointer;
-              margin-top: -6px;
-          }
-
-          &::-webkit-slider-runnable-track {
-              width: 100%;
-              height: 4px;
-              cursor: pointer;
-              background: var(--dfg-background-2);
-              border-radius: 2px;
-          }
       }
   }
 </style>

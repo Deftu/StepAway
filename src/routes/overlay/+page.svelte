@@ -64,30 +64,26 @@
     }
 
     .toast {
-        background: rgba(20, 20, 20, 0.85);
+        background: color-mix(in srgb, var(--dfg-surface-raised) 92%, transparent);
         backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
-        padding: 12px 24px;
+        border: 1px solid var(--dfg-border);
+        border-radius: var(--dfg-radius-lg);
+        padding: var(--dfg-space-3) var(--dfg-space-5);
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 4px;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        gap: var(--dfg-space-1);
+        box-shadow: var(--dfg-shadow-2);
     }
 
     .alert-text {
-        font-family: "Inter", sans-serif;
-        color: var(--dfg-danger, #ff4c4c);
-        font-size: 16px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
+        font: var(--dfg-font-title-2);
+        color: var(--dfg-danger-text);
     }
 
     .sub-text {
-        font-family: "Inter", sans-serif;
-        color: #a0a0a0;
-        font-size: 12px;
-        font-weight: 500;
+        font: var(--dfg-font-caption-1);
+        letter-spacing: var(--dfg-tracking-caption);
+        color: var(--dfg-text-muted);
     }
 </style>
