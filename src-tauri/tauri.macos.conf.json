@@ -1,0 +1,41 @@
+{
+    "$schema": "https://schema.tauri.app/config/2",
+    "app": {
+        "windows": [
+            {
+                "minWidth": 760,
+                "minHeight": 670,
+                "width": 760,
+                "height": 670,
+                "center": true,
+                "fullscreen": false,
+                "resizable": false,
+                "title": "Step Away",
+                "label": "main",
+                "decorations": true,
+                "visible": false,
+                "titleBarStyle": "Overlay",
+                "hiddenTitle": true,
+                "trafficLightPosition": {
+                    "x": 16,
+                    "y": 20
+                }
+            },
+            {
+                "width": 400,
+                "height": 160,
+                "center": true,
+                "transparent": true,
+                "title": "Step Away - Overlay",
+                "label": "overlay",
+                "url": "/overlay",
+                "decorations": false,
+                "alwaysOnTop": true,
+                "skipTaskbar": true,
+                "visible": false,
+                "resizable": false,
+                "shadow": false
+            }
+        ]
+    }
+}

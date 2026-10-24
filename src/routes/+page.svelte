@@ -7,6 +7,7 @@
   import Select from "$lib/components/Select.svelte";
   import Slider from "$lib/components/Slider.svelte";
   import Switch from "$lib/components/Switch.svelte";
+  import NumberInput from "$lib/components/NumberInput.svelte";
 
   const SHUTDOWN_CONFIRM_MS = 3000;
 
@@ -36,98 +37,122 @@
 <TitleBar />
 {#if $settings.isLoaded}
 <main class="panel">
-  <!-- Quick Actions -->
-  <section class="settings-group">
-    <h2 class="dfg-title-2">Quick Actions</h2>
+  <section class="group">
+      <h2 class="dfg-title-3">Quick Actions</h2>
       <div class="action-grid">
-        <button class="dfg-button action-btn" onclick={() => performAction("sleep")}>Sleep Displays</button>
-        <button class="dfg-button action-btn" onclick={() => performAction("lock")}>Lock</button>
-        <button class="dfg-button action-btn" onclick={() => performAction("lock_and_sleep")}>Lock & Sleep</button>
-        <button class="dfg-button action-btn" onclick={() => performAction("suspend")}>Suspend</button>
-        <button
-            class="dfg-button dfg-button-danger danger-btn {confirmingShutdown ? "is-confirming" : ""}"
-            onclick={onShutdownClick}
-        >
-            {confirmingShutdown ? "Click again to shut down" : "Shutdown"}
-        </button>
+          <button class="dfg-button action-btn" onclick={() => performAction("sleep")}>Sleep Displays</button>
+          <button class="dfg-button action-btn" onclick={() => performAction("lock")}>Lock</button>
+          <button class="dfg-button action-btn" onclick={() => performAction("lock_and_sleep")}>Lock & Sleep</button>
+          <button class="dfg-button action-btn" onclick={() => performAction("suspend")}>Suspend</button>
+          <button
+              class="dfg-button dfg-button-danger action-btn {confirmingShutdown ? "is-confirming" : ""}"
+              onclick={onShutdownClick}
+          >
+              {confirmingShutdown ? "Click to confirm" : "Shutdown"}
+          </button>
       </div>
   </section>
 
-  <hr class="divider" />
+  <section class="group">
+      <h2 class="dfg-title-3">Timer</h2>
+      <div class="card">
+          <div class="row">
+              <div class="row-label">
+                  <span class="dfg-body-2" id="timer-label">Auto Timer</span>
+                  <span class="dfg-body-3 dfg-text-muted">Run an action once you've been idle</span>
+              </div>
+              <Switch
+                  bind:checked={() => !$settings.isPaused, () => togglePause(settings)}
+                  ariaLabelledby="timer-label"
+              />
+          </div>
 
-  <!-- System Behaviors -->
-  <section class="settings-group">
-      <div class="row-between">
-          <h2 class="dfg-title-2" id="autostart-label">Launch on Boot</h2>
-          <Switch
-              bind:checked={() => $settings.isAutostart, () => toggleAutoStart(settings)}
-              ariaLabelledby="autostart-label"
-          />
-      </div>
+          <div class="row">
+              <div class="row-label">
+                  <span class="dfg-body-2" id="timeout-label">Idle Timeout</span>
+                  <span class="dfg-body-3 dfg-text-muted">How long to wait without any input</span>
+              </div>
+              <div class="row-control">
+                  <Slider
+                      bind:value={$settings.timeoutMinutes}
+                      min={1}
+                      max={120}
+                      ariaLabelledby="timeout-label"
+                  />
+                  <NumberInput
+                      bind:value={$settings.timeoutMinutes}
+                      min={1}
+                      max={120}
+                      suffix="min"
+                      ariaLabelledby="timeout-label"
+                  />
+              </div>
+          </div>
 
-      <div class="row-between">
-          <h2 class="dfg-title-2" id="timer-label">Auto Timer</h2>
-          <Switch
-              bind:checked={() => !$settings.isPaused, () => togglePause(settings)}
-              ariaLabelledby="timer-label"
-          />
-      </div>
-
-      <div class="control-row">
-          <span class="dfg-body-1" id="timeout-label">
-              Idle Timeout: <span class="dfg-text-brand">{$settings.timeoutMinutes} min</span>
-          </span>
-          <Slider
-              bind:value={$settings.timeoutMinutes}
-              min={1}
-              max={120}
-              ariaLabelledby="timeout-label"
-          />
-      </div>
-
-      <div class="control-row">
-          <span class="dfg-body-1" id="action-label">Action on Timeout</span>
-          <Select
-              options={actionOptions}
-              bind:value={$settings.selectedAction}
-              ariaLabelledby="action-label"
-          />
+          <div class="row">
+              <div class="row-label">
+                  <span class="dfg-body-2" id="action-label">Action on Timeout</span>
+                  <span class="dfg-body-3 dfg-text-muted">What happens when the timer runs out</span>
+              </div>
+              <div class="row-control">
+                  <Select
+                      options={actionOptions}
+                      bind:value={$settings.selectedAction}
+                      ariaLabelledby="action-label"
+                  />
+              </div>
+          </div>
       </div>
   </section>
 
   {#if $supportedInhibitors.fullscreen || $supportedInhibitors.wakeLocks}
-  <hr class="divider" />
-
-  <section class="settings-group">
-      <h2 class="dfg-title-2">Hold Off While</h2>
-
-      {#if $supportedInhibitors.fullscreen}
-      <div class="row-between">
-          <div class="inhibitor-label">
-              <span class="dfg-body-1" id="fullscreen-label">Fullscreen App</span>
-              <span class="dfg-body-2 dfg-text-muted">Games, presentations, fullscreen video</span>
+  <section class="group">
+      <h2 class="dfg-title-3">Hold Off While</h2>
+      <div class="card">
+          {#if $supportedInhibitors.fullscreen}
+          <div class="row">
+              <div class="row-label">
+                  <span class="dfg-body-2" id="fullscreen-label">Fullscreen App</span>
+                  <span class="dfg-body-3 dfg-text-muted">Games, presentations, fullscreen video</span>
+              </div>
+              <Switch
+                  bind:checked={() => $settings.inhibitors.fullscreen, () => toggleInhibitor(settings, "fullscreen")}
+                  ariaLabelledby="fullscreen-label"
+              />
           </div>
-          <Switch
-              bind:checked={() => $settings.inhibitors.fullscreen, () => toggleInhibitor(settings, "fullscreen")}
-              ariaLabelledby="fullscreen-label"
-          />
-      </div>
-      {/if}
+          {/if}
 
-      {#if $supportedInhibitors.wakeLocks}
-      <div class="row-between">
-          <div class="inhibitor-label">
-              <span class="dfg-body-1" id="wake-locks-label">App Keeping Screen On</span>
-              <span class="dfg-body-2 dfg-text-muted">Video playback, calls, media players</span>
+          {#if $supportedInhibitors.wakeLocks}
+          <div class="row">
+              <div class="row-label">
+                  <span class="dfg-body-2" id="wake-locks-label">App Keeping Screen On</span>
+                  <span class="dfg-body-3 dfg-text-muted">Video playback, calls, media players</span>
+              </div>
+              <Switch
+                  bind:checked={() => $settings.inhibitors.wakeLocks, () => toggleInhibitor(settings, "wakeLocks")}
+                  ariaLabelledby="wake-locks-label"
+              />
           </div>
-          <Switch
-              bind:checked={() => $settings.inhibitors.wakeLocks, () => toggleInhibitor(settings, "wakeLocks")}
-              ariaLabelledby="wake-locks-label"
-          />
+          {/if}
       </div>
-      {/if}
   </section>
   {/if}
+
+  <section class="group">
+      <h2 class="dfg-title-3">General</h2>
+      <div class="card">
+          <div class="row">
+              <div class="row-label">
+                  <span class="dfg-body-2" id="autostart-label">Launch on Boot</span>
+                  <span class="dfg-body-3 dfg-text-muted">Start in the tray when you sign in</span>
+              </div>
+              <Switch
+                  bind:checked={() => $settings.isAutostart, () => toggleAutoStart(settings)}
+                  ariaLabelledby="autostart-label"
+              />
+          </div>
+      </div>
+  </section>
 </main>
 {:else}
   <div class="loading-state">
@@ -140,63 +165,67 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      height: 100vh;
+      flex-grow: 1;
   }
 
   .panel {
       display: flex;
       flex-direction: column;
-      padding: 10px var(--dfg-space-5) var(--dfg-space-5);
+      padding: var(--dfg-space-4) var(--dfg-space-5) var(--dfg-space-5);
       gap: var(--dfg-space-5);
   }
 
-  .divider {
-      border: 0;
-      height: 1px;
-      background: var(--dfg-border);
-  }
-
-  .settings-group {
+  .group {
       display: flex;
       flex-direction: column;
-      gap: var(--dfg-space-4);
+      gap: var(--dfg-space-2);
+  }
 
-      .row-between {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
+  .action-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: var(--dfg-space-2);
+  }
+
+  .action-btn {
+      padding: 10px 0;
+  }
+
+  .is-confirming {
+      background: var(--dfg-danger);
+      color: var(--dfg-on-danger);
+  }
+
+  .card {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--dfg-radius-lg);
+      background: var(--dfg-surface-sunken);
+  }
+
+  .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--dfg-space-5);
+      min-height: 60px;
+      padding: var(--dfg-space-3) var(--dfg-space-4);
+
+      & + .row {
+          border-top: 1px solid var(--dfg-border);
       }
+  }
 
-      .action-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 10px;
-      }
+  .row-label {
+      display: flex;
+      flex-direction: column;
+  }
 
-      .inhibitor-label {
-          display: flex;
-          flex-direction: column;
-          gap: 2px;
-      }
-
-      .action-btn {
-          padding: 10px 0;
-      }
-
-      .danger-btn {
-          padding: 10px 0;
-          grid-column: span 2;
-
-          &.is-confirming {
-              background: var(--dfg-danger);
-              color: var(--dfg-on-danger);
-          }
-      }
-
-      .control-row {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-      }
+  .row-control {
+      display: flex;
+      align-items: center;
+      gap: var(--dfg-space-3);
+      width: 280px;
+      flex-shrink: 0;
   }
 </style>

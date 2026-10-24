@@ -33,10 +33,10 @@
     "app": {
         "windows": [
             {
-                "minWidth": 600,
-                "minHeight": 710,
-                "width": 600,
-                "height": 710,
+                "minWidth": 760,
+                "minHeight": 670,
+                "width": 760,
+                "height": 670,
                 "center": true,
                 "fullscreen": false,
                 "resizable": false,

@@ -70,10 +70,10 @@
         align-items: center;
         width: 100%;
         color: var(--dfg-text);
-        background: var(--dfg-surface-sunken);
-        border: 1px solid transparent;
+        background: var(--dfg-background);
+        border: 1px solid var(--dfg-border);
         border-radius: var(--dfg-radius-md);
-        padding: 10px 14px;
+        padding: 8px 12px;
         font: var(--dfg-font-body-2);
         cursor: pointer;
         transition:
