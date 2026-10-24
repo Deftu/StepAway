@@ -38,7 +38,7 @@
 {#if $settings.isLoaded}
 <main class="panel">
   <section class="group">
-      <h2 class="dfg-title-3">Quick Actions</h2>
+      <h2 class="dfg-overline dfg-text-secondary group-title">Quick Actions</h2>
       <div class="action-grid">
           <button class="dfg-button action-btn" onclick={() => performAction("sleep")}>Sleep Displays</button>
           <button class="dfg-button action-btn" onclick={() => performAction("lock")}>Lock</button>
@@ -54,12 +54,12 @@
   </section>
 
   <section class="group">
-      <h2 class="dfg-title-3">Timer</h2>
-      <div class="card">
-          <div class="row">
-              <div class="row-label">
-                  <span class="dfg-body-2" id="timer-label">Auto Timer</span>
-                  <span class="dfg-body-3 dfg-text-muted">Run an action once you've been idle</span>
+      <h2 class="dfg-overline dfg-text-secondary group-title">Timer</h2>
+      <div class="dfg-card dfg-list">
+          <div class="dfg-list-row">
+              <div class="dfg-list-row-text">
+                  <span class="dfg-list-row-title" id="">Auto Timer</span>
+                  <span class="dfg-list-row-description">Run an action once you've been idle</span>
               </div>
               <Switch
                   bind:checked={() => !$settings.isPaused, () => togglePause(settings)}
@@ -67,10 +67,10 @@
               />
           </div>
 
-          <div class="row">
-              <div class="row-label">
-                  <span class="dfg-body-2" id="timeout-label">Idle Timeout</span>
-                  <span class="dfg-body-3 dfg-text-muted">How long to wait without any input</span>
+          <div class="dfg-list-row">
+              <div class="dfg-list-row-text">
+                  <span class="dfg-list-row-title" id="">Idle Timeout</span>
+                  <span class="dfg-list-row-description">How long to wait without any input</span>
               </div>
               <div class="row-control">
                   <Slider
@@ -89,10 +89,10 @@
               </div>
           </div>
 
-          <div class="row">
-              <div class="row-label">
-                  <span class="dfg-body-2" id="action-label">Action on Timeout</span>
-                  <span class="dfg-body-3 dfg-text-muted">What happens when the timer runs out</span>
+          <div class="dfg-list-row">
+              <div class="dfg-list-row-text">
+                  <span class="dfg-list-row-title" id="">Action on Timeout</span>
+                  <span class="dfg-list-row-description">What happens when the timer runs out</span>
               </div>
               <div class="row-control">
                   <Select
@@ -107,13 +107,13 @@
 
   {#if $supportedInhibitors.fullscreen || $supportedInhibitors.wakeLocks}
   <section class="group">
-      <h2 class="dfg-title-3">Hold Off While</h2>
-      <div class="card">
+      <h2 class="dfg-overline dfg-text-secondary group-title">Hold Off While</h2>
+      <div class="dfg-card dfg-list">
           {#if $supportedInhibitors.fullscreen}
-          <div class="row">
-              <div class="row-label">
-                  <span class="dfg-body-2" id="fullscreen-label">Fullscreen App</span>
-                  <span class="dfg-body-3 dfg-text-muted">Games, presentations, fullscreen video</span>
+          <div class="dfg-list-row">
+              <div class="dfg-list-row-text">
+                  <span class="dfg-list-row-title" id="">Fullscreen App</span>
+                  <span class="dfg-list-row-description">Games, presentations, fullscreen video</span>
               </div>
               <Switch
                   bind:checked={() => $settings.inhibitors.fullscreen, () => toggleInhibitor(settings, "fullscreen")}
@@ -123,10 +123,10 @@
           {/if}
 
           {#if $supportedInhibitors.wakeLocks}
-          <div class="row">
-              <div class="row-label">
-                  <span class="dfg-body-2" id="wake-locks-label">App Keeping Screen On</span>
-                  <span class="dfg-body-3 dfg-text-muted">Video playback, calls, media players</span>
+          <div class="dfg-list-row">
+              <div class="dfg-list-row-text">
+                  <span class="dfg-list-row-title" id="">App Keeping Screen On</span>
+                  <span class="dfg-list-row-description">Video playback, calls, media players</span>
               </div>
               <Switch
                   bind:checked={() => $settings.inhibitors.wakeLocks, () => toggleInhibitor(settings, "wakeLocks")}
@@ -139,12 +139,12 @@
   {/if}
 
   <section class="group">
-      <h2 class="dfg-title-3">General</h2>
-      <div class="card">
-          <div class="row">
-              <div class="row-label">
-                  <span class="dfg-body-2" id="autostart-label">Launch on Boot</span>
-                  <span class="dfg-body-3 dfg-text-muted">Start in the tray when you sign in</span>
+      <h2 class="dfg-overline dfg-text-secondary group-title">General</h2>
+      <div class="dfg-card dfg-list">
+          <div class="dfg-list-row">
+              <div class="dfg-list-row-text">
+                  <span class="dfg-list-row-title" id="">Launch on Boot</span>
+                  <span class="dfg-list-row-description">Start in the tray when you sign in</span>
               </div>
               <Switch
                   bind:checked={() => $settings.isAutostart, () => toggleAutoStart(settings)}
@@ -156,7 +156,7 @@
 </main>
 {:else}
   <div class="loading-state">
-      <span class="dfg-body-1 dfg-text-muted">Loading settings...</span>
+      <span class="dfg-body-base dfg-text-muted">Loading settings...</span>
   </div>
 {/if}
 
@@ -171,14 +171,18 @@
   .panel {
       display: flex;
       flex-direction: column;
-      padding: var(--dfg-space-4) var(--dfg-space-5) var(--dfg-space-5);
-      gap: var(--dfg-space-5);
+      padding: var(--dfg-space-4) var(--dfg-space-6) var(--dfg-space-6);
+      gap: var(--dfg-space-6);
   }
 
   .group {
       display: flex;
       flex-direction: column;
       gap: var(--dfg-space-2);
+  }
+
+  .group-title {
+      padding-left: var(--dfg-space-1);
   }
 
   .action-grid {
@@ -188,37 +192,14 @@
   }
 
   .action-btn {
-      padding: 10px 0;
+      height: var(--dfg-size-control-lg);
   }
 
   .is-confirming {
-      background: var(--dfg-danger);
-      color: var(--dfg-on-danger);
-  }
+      --_bg: var(--dfg-status-error-solid);
+      --_fg: var(--dfg-status-error-on-solid);
 
-  .card {
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--dfg-radius-lg);
-      background: var(--dfg-surface-sunken);
-  }
-
-  .row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: var(--dfg-space-5);
-      min-height: 60px;
-      padding: var(--dfg-space-3) var(--dfg-space-4);
-
-      & + .row {
-          border-top: 1px solid var(--dfg-border);
-      }
-  }
-
-  .row-label {
-      display: flex;
-      flex-direction: column;
+      box-shadow: none;
   }
 
   .row-control {

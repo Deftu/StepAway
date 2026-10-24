@@ -76,16 +76,23 @@
     .number-input {
         display: flex;
         align-items: baseline;
-        gap: 4px;
-        padding: 6px 10px;
-        border: 1px solid var(--dfg-border);
+        gap: var(--dfg-space-1);
+        padding: 4px 10px;
+        border: var(--dfg-border-width-default) solid var(--dfg-border-default);
         border-radius: var(--dfg-radius-md);
-        background: var(--dfg-background);
+        background: var(--dfg-background-sunken);
         cursor: text;
-        transition: border-color var(--dfg-duration-base) var(--dfg-ease);
+        transition:
+            border-color var(--dfg-duration-fast) var(--dfg-easing-standard),
+            box-shadow var(--dfg-duration-fast) var(--dfg-easing-standard);
+
+        &:hover {
+            border-color: var(--dfg-border-strong);
+        }
 
         &:focus-within {
-            border-color: var(--dfg-primary);
+            border-color: var(--dfg-border-focus);
+            box-shadow: 0 0 0 1px var(--dfg-border-focus);
         }
     }
 
@@ -94,12 +101,12 @@
         border: none;
         outline: none;
         background: transparent;
-        font: var(--dfg-font-title-3);
+        font: var(--dfg-font-label-lg);
         text-align: right;
     }
 
     .suffix {
         color: var(--dfg-text-muted);
-        font: var(--dfg-font-body-2);
+        font: var(--dfg-font-body-base);
     }
 </style>

@@ -59,11 +59,11 @@
         align-items: center;
         border: none;
         background: transparent;
-        color: var(--dfg-text);
+        color: var(--dfg-text-primary);
         cursor: default;
 
         &:focus-visible {
-            outline: 2px solid var(--dfg-focus-ring);
+            outline: var(--dfg-size-focus-ring-width) solid var(--dfg-border-focus);
             outline-offset: -2px;
         }
     }
@@ -118,7 +118,7 @@
             }
 
             &:active {
-                background: color-mix(in srgb, var(--dfg-text) 20%, transparent);
+                background: color-mix(in srgb, var(--dfg-text-primary) 20%, transparent);
             }
         }
     }

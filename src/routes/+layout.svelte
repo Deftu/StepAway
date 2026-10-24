@@ -1,9 +1,8 @@
 <script>
-    import "@fontsource-variable/inter";
-    import "@fontsource-variable/outfit";
+    import "defign/fonts.css";
+    import "defign";
 
     import "../app.css";
-    import "../theme.css";
 
     import { onMount } from "svelte";
     import { Tooltip } from "bits-ui";

@@ -67,7 +67,7 @@
         {#snippet children({ props })}
             <button
                 {...mergeProps(props, { onclick: handleClick })}
-                class="dfg-button dfg-button-ghost update-chip"
+                class="dfg-button dfg-button-ghost dfg-button-sm update-chip"
                 class:has-update={availableUpdate && !isUpdating}
                 class:busy={isChecking || isUpdating}
                 aria-label={tooltipText}
@@ -94,24 +94,22 @@
 
 <style lang="scss">
     .update-chip {
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: var(--dfg-radius-full);
-        color: var(--dfg-text-muted);
-        font: var(--dfg-font-caption-1);
-        letter-spacing: var(--dfg-tracking-caption);
+        --_fg: var(--dfg-text-muted);
+        --_fg-hover: var(--dfg-text-primary);
 
-        &:hover {
-            color: var(--dfg-text);
-        }
+        gap: 6px;
+        padding: 0 10px;
+        border-radius: var(--dfg-radius-full);
 
         &.has-update {
-            background: color-mix(in srgb, var(--dfg-primary) 16%, transparent);
-            color: var(--dfg-primary-text);
+            --_bg: var(--dfg-brand-subtle);
+            --_bg-hover: var(--dfg-brand-subtle);
+            --_fg: var(--dfg-brand-text);
+            --_fg-hover: var(--dfg-brand-text);
         }
 
         &.busy svg {
-            animation: spin 1.2s var(--dfg-ease) infinite;
+            animation: spin 1.2s var(--dfg-easing-standard) infinite;
         }
     }
 

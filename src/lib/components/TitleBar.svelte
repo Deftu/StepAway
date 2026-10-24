@@ -32,7 +32,7 @@
         align-items: stretch;
         flex-shrink: 0;
         height: 40px;
-        background: var(--dfg-surface-sunken);
+        background: var(--dfg-background-sunken);
         user-select: none;
     }
 
@@ -52,7 +52,7 @@
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
-        font: 600 16px/24px var(--dfg-font-display);
+        font: 600 16px/24px var(--dfg-font-family-display);
         pointer-events: none;
     }
 
