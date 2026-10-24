@@ -24,6 +24,6 @@ You can download the latest pre-compiled installer for your operating system fro
 ---
 
 **This project is licensed under [LGPL-3.0][lgpl]**\
-**&copy; 2024 Deftu**
+**&copy; 2026 Deftu**
 
 [lgpl]: https://www.gnu.org/licenses/lgpl-3.0.en.html

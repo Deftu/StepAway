@@ -7,7 +7,7 @@ body,
     margin: 0;
     min-height: 100%;
     width: 100%;
-    scroll-behavior: smooth;
+    overflow: hidden;
     scrollbar-width: none;
     display: flex;
     flex-direction: column;

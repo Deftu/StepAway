@@ -1,5 +1,6 @@
 import type { Writable } from "svelte/store";
 import { check, Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 
 export async function checkForUpdates(): Promise<Update | null> {
     console.log("Checking for updates...");
@@ -16,6 +17,7 @@ export async function checkForUpdates(): Promise<Update | null> {
     return update;
 }
 
+/** Reports -1 as progress when the server does not send a content length. */
 export async function performUpdate(
     update: Update,
     progress: Writable<number>
@@ -34,7 +36,7 @@ export async function performUpdate(
                 break;
             case "Progress":
                 downloaded += download.data.chunkLength;
-                progress.set(Math.round((downloaded / total) * 100));
+                progress.set(total > 0 ? Math.round((downloaded / total) * 100) : -1);
                 console.log(
                     `Downloading update... ${downloaded} bytes of ${total}`
                 );
@@ -46,4 +48,7 @@ export async function performUpdate(
                 break;
         }
     });
+
+    // The Windows installer restarts the app itself; other platforms need an explicit relaunch.
+    await relaunch();
 }

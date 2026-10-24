@@ -3,8 +3,10 @@
     import { listen } from '@tauri-apps/api/event';
     import { fade } from 'svelte/transition';
     import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+    import { warningVerbs, type Action } from '$lib/actions';
 
     let remaining = $state(15);
+    let action = $state<Action>('sleep');
     let active = $state(false);
 
     let listenTickCallback: () => void;
@@ -13,8 +15,9 @@
     const window = getCurrentWebviewWindow();
 
     onMount(async () => {
-        listenTickCallback = await listen<number>('warning-tick', (event) => {
-            remaining = event.payload;
+        listenTickCallback = await listen<{ remaining: number; action: Action }>('warning-tick', (event) => {
+            remaining = event.payload.remaining;
+            action = event.payload.action;
             active = true;
         });
 
@@ -38,7 +41,7 @@
 {#if active}
     <main class="overlay" transition:fade={{ duration: 300 }} onoutroend={onFadeComplete}>
         <div class="toast">
-            <span class="alert-text">Sleeping in {remaining}s</span>
+            <span class="alert-text">{warningVerbs[action]} in {remaining}s</span>
             <span class="sub-text">Wiggle mouse to cancel</span>
         </div>
     </main>

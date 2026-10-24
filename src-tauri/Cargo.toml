@@ -1,8 +1,9 @@
 [package]
 name = "step-away"
 version = "0.5.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Manages your computer's power state when you step away"
+authors = ["Deftu"]
+license = "LGPL-3.0-only"
 edition = "2021"
 
 [lib]
@@ -22,9 +23,22 @@ tauri-plugin-store = "2"
 tauri-plugin-notification = "2"
 
 [target.'cfg(windows)'.dependencies]
-windows = "0.62.2"
-windows-sys = { version = "0.61.2", features = ["Win32_System_Power", "Win32_System_Shutdown"] }
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Power",
+    "Win32_System_Shutdown",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
+zbus = "5"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2"
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"

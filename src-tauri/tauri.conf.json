@@ -34,9 +34,9 @@
         "windows": [
             {
                 "minWidth": 600,
-                "minHeight": 700,
+                "minHeight": 710,
                 "width": 600,
-                "height": 700,
+                "height": 710,
                 "center": true,
                 "fullscreen": false,
                 "resizable": false,
@@ -46,8 +46,8 @@
                 "visible": false
             },
             {
-                "width": 320,
-                "height": 80,
+                "width": 400,
+                "height": 160,
                 "center": true,
                 "transparent": true,
                 "title": "Step Away - Overlay",
@@ -63,7 +63,22 @@
         ],
         "macOSPrivateApi": true,
         "security": {
-            "csp": null
+            "csp": {
+                "default-src": "'self'",
+                "connect-src": "ipc: http://ipc.localhost",
+                "script-src": "'self'",
+                "style-src": "'self' 'unsafe-inline'",
+                "font-src": "'self' data:",
+                "img-src": "'self' data:"
+            },
+            "devCsp": {
+                "default-src": "'self'",
+                "connect-src": "ipc: http://ipc.localhost ws://localhost:1420",
+                "script-src": "'self' 'unsafe-inline'",
+                "style-src": "'self' 'unsafe-inline'",
+                "font-src": "'self' data:",
+                "img-src": "'self' data:"
+            }
         }
     },
     "plugins": {

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from "svelte";
     import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
     import { writable } from "svelte/store";
     import { checkForUpdates, performUpdate } from "$lib/updater";
@@ -13,12 +14,22 @@
     let downloadProgress = writable(0);
 
     $: tooltipText = isUpdating
-        ? `Downloading... ${$downloadProgress}%`
+        ? $downloadProgress < 0
+            ? "Downloading..."
+            : `Downloading... ${$downloadProgress}%`
         : availableUpdate
         ? `Install Update v${availableUpdate.version}`
         : isChecking
         ? "Checking for updates..."
         : "Check for Updates";
+
+    onMount(() => {
+        checkForUpdates()
+            .then((update) => {
+                if (!isUpdating) availableUpdate = update;
+            })
+            .catch((error) => console.error("Update check failed:", error));
+    });
 
     async function handleUpdateClick() {
         if (isUpdating) return;

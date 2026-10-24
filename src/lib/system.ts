@@ -1,22 +1,13 @@
 import { get } from "svelte/store";
 import { invoke } from "@tauri-apps/api/core";
 import { enable, disable } from "@tauri-apps/plugin-autostart";
+import type { Action } from "$lib/actions";
 import type { SettingsStore } from "$lib/settings";
 
-export function sleep() {
-    invoke("sleep");
-}
-
-export function lock() {
-    invoke("lock");
-}
-
-export function lockAndSleep() {
-    invoke("lock_and_sleep");
-}
-
-export function shutdown() {
-    invoke("shutdown");
+export function performAction(action: Action) {
+    invoke("perform_action", { action }).catch((err) =>
+        console.error(`Failed to perform ${action}:`, err)
+    );
 }
 
 export async function toggleAutoStart(store: SettingsStore) {

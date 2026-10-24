@@ -1,20 +1,34 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { sleep, lock, lockAndSleep, shutdown, toggleAutoStart } from "$lib/system";
-  import { settings, togglePause } from "$lib/settings";
+  import { onDestroy, onMount } from "svelte";
+  import { performAction, toggleAutoStart } from "$lib/system";
+  import { settings, supportedInhibitors, toggleInhibitor, togglePause } from "$lib/settings";
+  import { actionOptions } from "$lib/actions";
   import TitleBar from "$lib/components/TitleBar.svelte";
   import Dropdown from "$lib/components/Dropdown.svelte";
+
+  const SHUTDOWN_CONFIRM_MS = 3000;
+
+  let confirmingShutdown = $state(false);
+  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
 
   onMount(() => {
       settings.load();
   });
 
-  const actionOptions = [
-      { value: "sleep", label: "Sleep Displays" },
-      { value: "lock", label: "Lock OS" },
-      { value: "lock_and_sleep", label: "Lock OS & Sleep " },
-      { value: "shutdown", label: "Shutdown System" }
-  ];
+  onDestroy(() => clearTimeout(confirmTimer));
+
+  function onShutdownClick() {
+      clearTimeout(confirmTimer);
+
+      if (confirmingShutdown) {
+          confirmingShutdown = false;
+          performAction("shutdown");
+          return;
+      }
+
+      confirmingShutdown = true;
+      confirmTimer = setTimeout(() => (confirmingShutdown = false), SHUTDOWN_CONFIRM_MS);
+  }
 </script>
 
 <TitleBar />
@@ -24,10 +38,16 @@
   <section class="settings-group">
     <h2 class="dfg-title-2">Quick Actions</h2>
       <div class="action-grid">
-        <button class="dfg-button action-btn" onclick={sleep}>Sleep</button>
-        <button class="dfg-button action-btn" onclick={lock}>Lock</button>
-        <button class="dfg-button action-btn" onclick={lockAndSleep}>Lock & Sleep</button>
-        <button class="dfg-button danger-btn" onclick={shutdown}>Shutdown</button>
+        <button class="dfg-button action-btn" onclick={() => performAction("sleep")}>Sleep Displays</button>
+        <button class="dfg-button action-btn" onclick={() => performAction("lock")}>Lock</button>
+        <button class="dfg-button action-btn" onclick={() => performAction("lock_and_sleep")}>Lock & Sleep</button>
+        <button class="dfg-button action-btn" onclick={() => performAction("suspend")}>Suspend</button>
+        <button
+            class="dfg-button danger-btn {confirmingShutdown ? "is-confirming" : ""}"
+            onclick={onShutdownClick}
+        >
+            {confirmingShutdown ? "Click again to shut down" : "Shutdown"}
+        </button>
       </div>
   </section>
 
@@ -77,6 +97,44 @@
           />
       </div>
   </section>
+
+  {#if $supportedInhibitors.fullscreen || $supportedInhibitors.wakeLocks}
+  <hr class="divider" />
+
+  <section class="settings-group">
+      <h2 class="dfg-title-2">Hold Off While</h2>
+
+      {#if $supportedInhibitors.fullscreen}
+      <div class="row-between">
+          <div class="inhibitor-label">
+              <span class="dfg-body-1">Fullscreen App</span>
+              <span class="dfg-caption-1 hint">Games, presentations, fullscreen video</span>
+          </div>
+          <button
+              class="dfg-button status-toggle {$settings.inhibitors.fullscreen ? "is-on" : "is-off"}"
+              onclick={() => toggleInhibitor(settings, "fullscreen")}
+          >
+              {$settings.inhibitors.fullscreen ? "Enabled" : "Disabled"}
+          </button>
+      </div>
+      {/if}
+
+      {#if $supportedInhibitors.wakeLocks}
+      <div class="row-between">
+          <div class="inhibitor-label">
+              <span class="dfg-body-1">App Keeping Screen On</span>
+              <span class="dfg-caption-1 hint">Video playback, calls, media players</span>
+          </div>
+          <button
+              class="dfg-button status-toggle {$settings.inhibitors.wakeLocks ? "is-on" : "is-off"}"
+              onclick={() => toggleInhibitor(settings, "wakeLocks")}
+          >
+              {$settings.inhibitors.wakeLocks ? "Enabled" : "Disabled"}
+          </button>
+      </div>
+      {/if}
+  </section>
+  {/if}
 </main>
 {:else}
   <div class="loading-state">
@@ -119,8 +177,18 @@
 
       .action-grid {
           display: grid;
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: repeat(3, 1fr);
           gap: 10px;
+      }
+
+      .inhibitor-label {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+
+          .hint {
+              color: var(--dfg-text-faded);
+          }
       }
 
       .action-btn {
@@ -141,7 +209,10 @@
           color: var(--dfg-danger);
           transition: all 0.2s ease-in-out;
 
-          &:hover {
+          grid-column: span 2;
+
+          &:hover,
+          &.is-confirming {
               background: var(--dfg-danger);
               color: var(--dfg-text);
           }
