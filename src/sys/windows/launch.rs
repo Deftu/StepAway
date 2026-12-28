@@ -13,12 +13,5 @@ pub fn prepare_restart(_: &mut App) {}
 
 /// The platform key to look up in the update manifest.
 pub fn update_target() -> Option<String> {
-    // Only the NSIS installer leaves its uninstaller beside the executable. Installs made from the
-    // MSI have to be updated by another MSI.
-    let installed_by_nsis = env::current_exe()
-        .ok()?
-        .with_file_name("uninstall.exe")
-        .exists();
-    let package = if installed_by_nsis { "nsis" } else { "msi" };
-    Some(format!("windows-{}-{package}", env::consts::ARCH))
+    Some(format!("windows-{}", env::consts::ARCH))
 }

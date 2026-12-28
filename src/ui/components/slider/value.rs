@@ -1,7 +1,7 @@
 use gpui::{Bounds, Pixels, px};
 use std::ops::RangeInclusive;
 
-pub const THUMB_SIZE: Pixels = px(16.);
+pub const THUMB_SIZE: Pixels = px(18.);
 
 /// The thumb stays inside the track, so its center travels the track width minus one thumb.
 pub fn value_at(x: Pixels, bounds: Bounds<Pixels>, range: &RangeInclusive<u64>) -> u64 {

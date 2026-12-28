@@ -1,16 +1,16 @@
 mod events;
-mod fonts;
 mod main_window;
 
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender};
-use gpui::{App, AppContext, KeyBinding, QuitMode};
+use gpui::{App, AppContext, QuitMode};
 
-use crate::actions::{FocusNext, FocusPrevious, Quit};
+use crate::actions::Quit;
 use crate::identity::{APP_ID, APP_NAME};
 use crate::idle;
 use crate::state::AppState;
 use crate::sys;
 use crate::tray::Tray;
+use crate::ui;
 use crate::updater::Updater;
 
 pub use events::AppEvent;
@@ -27,7 +27,7 @@ pub fn run(events: UnboundedSender<AppEvent>, receiver: UnboundedReceiver<AppEve
     application.on_reopen(MainWindow::show);
     application.run(move |cx| {
         cx.set_app_identity(APP_ID, APP_NAME);
-        fonts::load(cx);
+        ui::init(cx);
         bind_actions(cx);
 
         let state = cx.new(AppState::new);
@@ -50,10 +50,6 @@ pub fn run(events: UnboundedSender<AppEvent>, receiver: UnboundedReceiver<AppEve
 }
 
 fn bind_actions(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("tab", FocusNext, None),
-        KeyBinding::new("shift-tab", FocusPrevious, None),
-    ]);
     cx.on_action(|_: &Quit, cx| quit(cx));
     sys::install_app_menu(cx);
 }

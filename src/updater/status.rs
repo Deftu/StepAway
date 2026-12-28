@@ -2,6 +2,8 @@ use cargo_packager_updater::Update;
 use gpui::SharedString;
 
 pub enum Status {
+    /// A package manager installs updates, so the app does not look for any.
+    Managed,
     UpToDate,
     Checking,
     Available(Box<Update>),
@@ -13,32 +15,36 @@ pub enum Status {
 }
 
 impl Status {
-    pub fn label(&self) -> SharedString {
-        match self {
-            Status::UpToDate | Status::Checking | Status::CheckFailed => {
-                concat!("v", env!("CARGO_PKG_VERSION")).into()
-            }
-            Status::Available(update) | Status::InstallFailed(update) => {
-                format!("Update to v{}", update.version).into()
-            }
-            Status::Downloading(Some(percent)) => format!("{percent}%").into(),
-            Status::Downloading(None) => "Downloading".into(),
-        }
-    }
-
     pub fn description(&self) -> SharedString {
         match self {
-            Status::UpToDate => "Check for updates".into(),
-            Status::Checking => "Checking for updates...".into(),
-            Status::Available(update) => format!("Install v{} and restart", update.version).into(),
-            Status::Downloading(_) => "Downloading update...".into(),
-            Status::InstallFailed(_) => "The update failed. Click to try again.".into(),
-            Status::CheckFailed => "Couldn't check for updates. Click to try again.".into(),
+            Status::Managed => "Your package manager keeps Step Away up to date.".into(),
+            Status::UpToDate => concat!(
+                "You have the latest version, ",
+                env!("CARGO_PKG_VERSION"),
+                "."
+            )
+            .into(),
+            Status::Checking => "Checking for a new version...".into(),
+            Status::Available(update) => {
+                format!("Version {} is ready to install.", update.version).into()
+            }
+            Status::Downloading(Some(percent)) => format!("Downloading, {percent}% done.").into(),
+            Status::Downloading(None) => "Downloading...".into(),
+            Status::InstallFailed(update) => {
+                format!("Version {} couldn't be installed.", update.version).into()
+            }
+            Status::CheckFailed => "Couldn't reach the update server.".into(),
         }
     }
 
-    pub fn has_update(&self) -> bool {
-        matches!(self, Status::Available(_) | Status::InstallFailed(_))
+    /// What the button next to the description does. There is none when nothing can be done.
+    pub fn next_step(&self) -> Option<&'static str> {
+        match self {
+            Status::Managed => None,
+            Status::UpToDate | Status::Checking => Some("Check now"),
+            Status::Available(_) | Status::Downloading(_) => Some("Update"),
+            Status::InstallFailed(_) | Status::CheckFailed => Some("Try again"),
+        }
     }
 
     pub fn is_busy(&self) -> bool {

@@ -1,8 +1,8 @@
 use anyhow::{Result, anyhow};
 use gpui::{
     Animation, AnimationExt, App, AppContext, AsyncApp, Bounds, Context, IntoElement,
-    ParentElement, Render, Styled, Task, Window, WindowBackgroundAppearance, WindowBounds,
-    WindowHandle, WindowKind, WindowOptions, div, ease_in_out, px, size,
+    ParentElement, Render, SharedString, Styled, Task, Window, WindowBackgroundAppearance,
+    WindowBounds, WindowHandle, WindowKind, WindowOptions, div, px, size,
 };
 use raw_window_handle::HasWindowHandle;
 use std::time::Duration;
@@ -10,13 +10,17 @@ use std::time::Duration;
 use crate::action::Action;
 use crate::identity::APP_ID;
 use crate::sys;
-use crate::ui::theme::{FONT_SANS, RADIUS_LG, TextStyles, Theme};
+use crate::ui::action_icon;
+use crate::ui::components::{progress, tile};
+use crate::ui::theme::{BASE, FONT, Materials, RADIUS_CARD, TextStyles, Theme, ease};
 
-const FADE: Duration = Duration::from_millis(300);
+const SECOND: Duration = Duration::from_secs(1);
 
 /// The countdown shown before an action runs. Clicks pass through to whatever is underneath.
 pub struct Warning {
     remaining: u64,
+    /// What the countdown started from.
+    total: u64,
     action: Action,
     /// Closes the window once the fade out has played.
     closing: Option<Task<()>>,
@@ -66,6 +70,7 @@ impl Warning {
                 pass_clicks_through(window);
                 cx.new(|_| Self {
                     remaining,
+                    total: remaining,
                     action,
                     closing: None,
                 })
@@ -75,6 +80,7 @@ impl Warning {
     }
 
     pub fn count(&mut self, remaining: u64, action: Action, cx: &mut Context<Self>) {
+        self.total = self.total.max(remaining);
         self.remaining = remaining;
         self.action = action;
         self.closing = None;
@@ -83,10 +89,33 @@ impl Warning {
 
     pub fn fade_out(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.closing = Some(cx.spawn_in(window, async move |this, cx| {
-            cx.background_executor().timer(FADE).await;
+            cx.background_executor().timer(BASE).await;
             let _ = this.update_in(cx, |_, window, _| window.remove_window());
         }));
         cx.notify();
+    }
+
+    fn title(&self) -> String {
+        let unit = if self.remaining == 1 {
+            "second"
+        } else {
+            "seconds"
+        };
+        let verb = self.action.warning_verb();
+        format!("{verb} in {} {unit}", self.remaining)
+    }
+
+    /// Empties at an even pace, although the seconds only arrive one at a time.
+    fn render_countdown(&self, theme: Theme) -> impl IntoElement + use<> {
+        let total = self.total as f32;
+        let remaining = self.remaining as f32;
+        div().w_full().with_animation(
+            SharedString::from(format!("countdown-{}", self.remaining)),
+            Animation::new(SECOND),
+            move |this, elapsed| {
+                this.child(progress((remaining - elapsed) / total, px(4.), &theme))
+            },
+        )
     }
 }
 
@@ -102,38 +131,56 @@ impl Render for Warning {
     fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(window);
         let is_closing = self.closing.is_some();
-        let title = format!("{} in {}s", self.action.warning_verb(), self.remaining);
+        let fill = match self.action {
+            Action::Shutdown => theme.danger,
+            _ => theme.accent,
+        };
 
-        let message = div()
+        let toast = div()
             .flex()
             .flex_col()
-            .items_center()
-            .gap(px(4.))
-            .px(px(24.))
-            .py(px(12.))
-            .border_1()
-            .border_color(theme.border_default)
-            .rounded(RADIUS_LG)
-            .bg(theme.background_elevated.opacity(0.92))
-            .shadow(theme.shadow_lg())
-            .child(div().heading_4().text_color(theme.error_text).child(title))
+            .gap(px(12.))
+            .w(px(320.))
+            .p(px(14.))
+            .rounded(RADIUS_CARD)
+            .float(&theme)
             .child(
                 div()
-                    .label_base()
-                    .text_color(theme.text_muted)
-                    .child("Wiggle mouse to cancel"),
-            );
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .child(tile(action_icon(self.action), px(40.), &fill, &theme))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .child(
+                                div()
+                                    .heading_4()
+                                    .tabular()
+                                    .text_color(theme.text_primary)
+                                    .child(self.title()),
+                            )
+                            .child(
+                                div()
+                                    .body_sm()
+                                    .text_color(theme.text_secondary)
+                                    .child("Move your mouse to stay."),
+                            ),
+                    ),
+            )
+            .child(self.render_countdown(theme));
 
         div()
             .size_full()
             .flex()
             .items_center()
             .justify_center()
-            .font_family(FONT_SANS)
-            .child(message)
+            .font_family(FONT)
+            .child(toast)
             .with_animation(
                 if is_closing { "fade-out" } else { "fade-in" },
-                Animation::new(FADE).with_easing(ease_in_out),
+                Animation::new(BASE).with_easing(ease),
                 move |this, progress| {
                     this.opacity(if is_closing { 1. - progress } else { progress })
                 },

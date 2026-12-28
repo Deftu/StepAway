@@ -5437,7 +5437,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "step-away"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "auto-launch",
@@ -5454,7 +5454,10 @@ dependencies = [
  "serde",
  "serde_json",
  "system-idle-time",
+ "tempfile",
  "tray-icon",
+ "windows 0.62.2",
+ "windows-registry",
  "windows-sys 0.61.2",
  "winresource",
  "x11rb",

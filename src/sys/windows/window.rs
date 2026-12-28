@@ -1,10 +1,10 @@
 use gpui::{App, WindowKind};
 use raw_window_handle::RawWindowHandle;
 use windows_sys::Win32::{
-    Foundation::HWND,
+    Foundation::{HWND, TRUE},
     UI::WindowsAndMessaging::{
-        GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-        WS_EX_TRANSPARENT,
+        GWL_EXSTYLE, GetWindowLongPtrW, SPI_GETCLIENTAREAANIMATION, SetWindowLongPtrW,
+        SystemParametersInfoW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
     },
 };
 
@@ -14,6 +14,16 @@ pub const WINDOW_CONTROLS: WindowControls = WindowControls::Caption;
 
 /// Windows drags through the hit test of GPUI's drag area.
 pub const SYSTEM_DRAGS_TITLE_BAR: bool = true;
+
+/// The "Animation effects" setting of Windows.
+pub fn prefers_reduced_motion() -> bool {
+    let mut animates = TRUE;
+    // SAFETY: this action writes one BOOL, which outlives the call.
+    let read = unsafe {
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut animates).cast(), 0)
+    };
+    read != 0 && animates == 0
+}
 
 pub fn install_app_menu(_: &mut App) {}
 

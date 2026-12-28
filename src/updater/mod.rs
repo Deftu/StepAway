@@ -42,12 +42,13 @@ impl Updater {
             Status::Available(update) | Status::InstallFailed(update) => {
                 self.install(update.clone(), cx);
             }
-            Status::Checking | Status::Downloading(_) => {}
+            Status::Managed | Status::Checking | Status::Downloading(_) => {}
         }
     }
 
     fn check(&mut self, cx: &mut Context<Self>) {
         let Some(target) = sys::update_target() else {
+            self.set_status(Status::Managed, cx);
             return;
         };
 

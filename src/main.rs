@@ -20,17 +20,21 @@ mod ui;
 mod updater;
 
 use futures::channel::mpsc;
+use std::process::ExitCode;
 
-use app::AppEvent;
+fn main() -> ExitCode {
+    if let Some(code) = sys::run_setup() {
+        return code;
+    }
 
-fn main() {
     let (events, receiver) = mpsc::unbounded();
 
     let launches = events.clone();
-    if !sys::claim_instance(move || launches.unbounded_send(AppEvent::ShowSettings).is_ok()) {
-        return;
+    if !sys::claim_instance(move |event| launches.unbounded_send(event).is_ok()) {
+        return ExitCode::SUCCESS;
     }
 
     logging::init();
     app::run(events, receiver);
+    ExitCode::SUCCESS
 }

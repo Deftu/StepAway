@@ -4,13 +4,13 @@ use super::value::{value_at, value_for_key};
 
 #[test]
 fn pointer_position_maps_onto_the_whole_range() {
-    let bounds = Bounds::new(point(px(100.), px(0.)), size(px(216.), px(20.)));
+    let bounds = Bounds::new(point(px(100.), px(0.)), size(px(218.), px(24.)));
     let range = 1..=120;
 
     assert_eq!(value_at(px(0.), bounds, &range), 1);
-    assert_eq!(value_at(px(108.), bounds, &range), 1);
-    assert_eq!(value_at(px(208.), bounds, &range), 61);
-    assert_eq!(value_at(px(308.), bounds, &range), 120);
+    assert_eq!(value_at(px(109.), bounds, &range), 1);
+    assert_eq!(value_at(px(209.), bounds, &range), 61);
+    assert_eq!(value_at(px(309.), bounds, &range), 120);
     assert_eq!(value_at(px(900.), bounds, &range), 120);
 }
 

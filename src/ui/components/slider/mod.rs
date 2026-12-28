@@ -12,8 +12,11 @@ use gpui::{
 use std::ops::RangeInclusive;
 use std::rc::Rc;
 
-use crate::ui::theme::{Theme, ring};
+use super::focus::{focus_glow, focus_ring};
+use crate::ui::theme::{Glow, Materials, Theme, sheen, vertical};
 use value::{THUMB_SIZE, value_at, value_for_key};
+
+const TRACK_HEIGHT: Pixels = px(8.);
 
 type ChangeHandler = Rc<dyn Fn(u64, &mut Window, &mut App)>;
 
@@ -116,7 +119,7 @@ impl RenderOnce for Slider {
             .flex_1()
             .flex()
             .items_center()
-            .h(px(20.))
+            .h(px(24.))
             .cursor_pointer()
             .on_key_down({
                 let range = range.clone();
@@ -142,10 +145,25 @@ impl RenderOnce for Slider {
             .child(pointer_tracker)
             .child(
                 div()
+                    .relative()
                     .w_full()
-                    .h(px(4.))
+                    .h(TRACK_HEIGHT)
                     .rounded_full()
-                    .bg(theme.control_track),
+                    .well(&theme)
+                    .child(
+                        // Reaches the middle of the thumb, which hides its end.
+                        div().absolute().left_0().right(THUMB_SIZE).h_full().child(
+                            div()
+                                .relative()
+                                .h_full()
+                                .w(fraction)
+                                .min_w(THUMB_SIZE / 2.)
+                                .mr(-THUMB_SIZE / 2.)
+                                .rounded_full()
+                                .lit(&theme.accent, Glow::SWITCH, &theme)
+                                .child(sheen(TRACK_HEIGHT / 2.)),
+                        ),
+                    ),
             )
             .child(
                 div()
@@ -157,27 +175,19 @@ impl RenderOnce for Slider {
                     .items_center()
                     .child(
                         div()
-                            .h(px(4.))
-                            .w(fraction)
-                            .rounded_full()
-                            .bg(theme.brand_solid),
-                    )
-                    .child(
-                        div()
                             .absolute()
                             .left(fraction)
                             .size(THUMB_SIZE)
                             .rounded_full()
-                            .bg(theme.brand_solid)
+                            .bg(vertical(theme.thumb, theme.thumb_shade, 1.))
                             .map(|this| {
-                                let glow = ring(theme.brand_solid.opacity(0.3), px(4.));
                                 if shows_focus {
-                                    this.shadow(theme.focus_ring())
-                                } else if dragging {
-                                    this.shadow(glow)
+                                    let mut shadows = vec![focus_glow(&theme)];
+                                    shadows.extend(theme.shadow_thumb());
+                                    this.shadow(shadows)
+                                        .child(focus_ring(THUMB_SIZE / 2., &theme))
                                 } else {
-                                    this.shadow(theme.shadow_sm())
-                                        .hover(|style| style.shadow(glow))
+                                    this.shadow(theme.shadow_thumb())
                                 }
                             }),
                     ),

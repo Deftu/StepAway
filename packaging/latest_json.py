@@ -10,9 +10,11 @@ from pathlib import Path
 
 # Versions up to 0.6.0 look for the names ending in a package type first, then for the plain ones, and
 # ignore `format`. Later versions refuse the whole manifest if an entry is missing it.
+#
+# Windows only has the plain name, so copies installed from the MSI update with the setup executable
+# too. It replaces them and keeps their folder.
 PACKAGES = [
-    ("*-setup.exe", "nsis", ["windows-x86_64", "windows-x86_64-nsis"]),
-    ("*.msi", "wix", ["windows-x86_64-msi"]),
+    ("*-setup.exe", "nsis", ["windows-x86_64"]),
     ("*_aarch64-apple-darwin.app.tar.gz", "app", ["darwin-aarch64", "darwin-aarch64-app"]),
     ("*_x86_64-apple-darwin.app.tar.gz", "app", ["darwin-x86_64", "darwin-x86_64-app"]),
     ("*.AppImage", "appimage", ["linux-x86_64", "linux-x86_64-appimage"]),

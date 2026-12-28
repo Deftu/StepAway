@@ -1,26 +1,41 @@
 use gpui::{Hsla, Pixels, Styled, Svg, svg};
 
-#[derive(Clone, Copy)]
-pub enum Icon {
-    Check,
-    ChevronDown,
-    Download,
-    Refresh,
-    Minimize,
-    Close,
+macro_rules! icons {
+    ($($name:ident => $file:literal,)*) => {
+        #[derive(Clone, Copy)]
+        pub enum Icon {
+            $($name,)*
+        }
+
+        impl Icon {
+            fn data(self) -> &'static [u8] {
+                match self {
+                    $(Icon::$name => include_bytes!(concat!("../../../assets/icons/", $file, ".svg")),)*
+                }
+            }
+        }
+    };
 }
 
-impl Icon {
-    fn data(self) -> &'static [u8] {
-        match self {
-            Icon::Check => include_bytes!("../../../assets/icons/check.svg"),
-            Icon::ChevronDown => include_bytes!("../../../assets/icons/chevron-down.svg"),
-            Icon::Download => include_bytes!("../../../assets/icons/download.svg"),
-            Icon::Refresh => include_bytes!("../../../assets/icons/refresh.svg"),
-            Icon::Minimize => include_bytes!("../../../assets/icons/minimize.svg"),
-            Icon::Close => include_bytes!("../../../assets/icons/close.svg"),
-        }
-    }
+icons! {
+    Check => "check",
+    ChevronDown => "chevron-down",
+    Close => "close",
+    DisplayLock => "display-lock",
+    DisplayOff => "display-off",
+    Lock => "lock",
+    Mark => "mark",
+    Minimize => "minimize",
+    Minus => "minus",
+    Moon => "moon",
+    Pause => "pause",
+    PauseFilled => "pause-filled",
+    Plus => "plus",
+    Power => "power",
+    Sliders => "sliders",
+    SlidersFilled => "sliders-filled",
+    Timer => "timer",
+    TimerFilled => "timer-filled",
 }
 
 pub fn icon(icon: Icon, size: Pixels, color: impl Into<Hsla>) -> Svg {
