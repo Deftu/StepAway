@@ -4,32 +4,13 @@ on:
     push:
         branches: [main]
     pull_request:
+    workflow_call:
+
+permissions:
+    contents: read
 
 jobs:
-    frontend:
-        runs-on: ubuntu-22.04
-        steps:
-            - uses: actions/checkout@v4
-
-            - name: Install PNPM
-              uses: pnpm/action-setup@v4
-              with:
-                  version: 9
-                  run_install: false
-
-            - name: Setup node
-              uses: actions/setup-node@v4
-              with:
-                  node-version: lts/*
-                  cache: pnpm
-
-            - name: Install frontend dependencies
-              run: pnpm install
-
-            - name: Svelte check
-              run: pnpm check
-
-    rust:
+    check:
         strategy:
             fail-fast: false
             matrix:
@@ -44,34 +25,19 @@ jobs:
               with:
                   components: clippy, rustfmt
 
+            - uses: Swatinem/rust-cache@v2
+
             - name: Install dependencies (Ubuntu only)
               if: matrix.platform == 'ubuntu-22.04'
               run: |
                   sudo apt-get update
-                  sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
-            - name: Install PNPM
-              uses: pnpm/action-setup@v4
-              with:
-                  version: 9
-                  run_install: false
-
-            - name: Setup node
-              uses: actions/setup-node@v4
-              with:
-                  node-version: lts/*
-                  cache: pnpm
-
-            # generate_context! needs the built frontend to exist.
-            - name: Build frontend
-              run: |
-                  pnpm install
-                  pnpm build
+                  sudo apt-get install -y libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev
 
             - name: Rustfmt
-              working-directory: src-tauri
               run: cargo fmt --check
 
             - name: Clippy
-              working-directory: src-tauri
-              run: cargo clippy --all-targets -- -D warnings
+              run: cargo clippy --locked --all-targets -- -D warnings
+
+            - name: Test
+              run: cargo test --locked

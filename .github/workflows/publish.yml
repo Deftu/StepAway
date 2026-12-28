@@ -3,25 +3,64 @@ name: "Build and publish GitHub release"
 on:
     workflow_dispatch:
 
+permissions:
+    contents: read
+
+concurrency:
+    group: publish
+
 env:
-    TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+    PACKAGER_VERSION: "0.11.8"
 
 jobs:
-    publish-tauri:
+    version:
+        runs-on: ubuntu-latest
+        # Draft releases are only listed for tokens that may write.
         permissions:
             contents: write
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+            tag: ${{ steps.version.outputs.tag }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Check that the version is new
+              id: version
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+                  tag="step-away-v$version"
+                  releases="$(gh release list --limit 1000 --json tagName --jq '.[].tagName')"
+                  if grep -Fqx "$tag" <<< "$releases"; then
+                      echo "::error::$tag already exists. Bump the version in Cargo.toml first."
+                      exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+    check:
+        needs: version
+        uses: ./.github/workflows/check.yml
+
+    package:
+        needs: check
         strategy:
             fail-fast: false
             matrix:
                 include:
                     - platform: "macos-latest"
-                      args: "--target aarch64-apple-darwin"
+                      target: "aarch64-apple-darwin"
+                      formats: "app,dmg"
                     - platform: "macos-latest"
-                      args: "--target x86_64-apple-darwin"
+                      target: "x86_64-apple-darwin"
+                      formats: "app,dmg"
                     - platform: "ubuntu-22.04"
-                      args: ""
+                      target: "x86_64-unknown-linux-gnu"
+                      formats: "appimage,deb"
                     - platform: "windows-latest"
-                      args: ""
+                      target: "x86_64-pc-windows-msvc"
+                      formats: "nsis,wix"
 
         runs-on: ${{ matrix.platform }}
         steps:
@@ -30,40 +69,78 @@ jobs:
             - name: Install Rust stable
               uses: dtolnay/rust-toolchain@stable
               with:
-                  targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+                  targets: ${{ matrix.target }}
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  key: ${{ matrix.target }}
 
             - name: Install dependencies (Ubuntu only)
               if: matrix.platform == 'ubuntu-22.04'
               run: |
                   sudo apt-get update
-                  sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+                  sudo apt-get install -y libfontconfig-dev libfuse2 libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev
 
-            - name: Install PNPM
-              uses: pnpm/action-setup@v4
-              with:
-                  version: 9
-                  run_install: false
+            - name: Install cargo-packager
+              run: cargo install cargo-packager --version ${{ env.PACKAGER_VERSION }} --locked
 
-            - name: Setup node
-              uses: actions/setup-node@v4
-              with:
-                  node-version: lts/*
-                  cache: pnpm
+            - name: Build
+              run: cargo build --release --locked --target ${{ matrix.target }}
 
-            - name: Install frontend dependencies
-              run: pnpm install
-
-            - uses: tauri-apps/tauri-action@v0.6.2
+            - name: Package
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  # Installed copies only accept updates signed with this key.
+                  CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+                  CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ""
+              run: cargo packager --release --target ${{ matrix.target }} --formats ${{ matrix.formats }}
+
+            # Both Mac builds produce the same archive name, and GitHub rewrites spaces in asset names.
+            - name: Collect packages
+              shell: bash
+              run: |
+                  mkdir packages
+                  cd target/${{ matrix.target }}/release
+                  shopt -s nullglob
+                  for file in *.{dmg,AppImage,deb,exe,msi,app.tar.gz}{,.sig}; do
+                      case "$file" in
+                          step-away.exe) continue ;;
+                          *.app.tar.gz*) name="step-away_${{ matrix.target }}.app.tar.gz${file#*.app.tar.gz}" ;;
+                          *) name="${file// /-}" ;;
+                      esac
+                      cp "$file" "$GITHUB_WORKSPACE/packages/$name"
+                  done
+                  ls -l "$GITHUB_WORKSPACE/packages"
+
+            - uses: actions/upload-artifact@v4
               with:
-                  # I don't know which one I'm expected to use because both are in the docs...
-                  uploadUpdaterJson: true
-                  includeUpdaterJson: true
-                  updaterJsonPreferNsis: true
-                  tagName: step-away-v__VERSION__
-                  releaseName: "Step Away v__VERSION__"
-                  releaseBody: "See the assets to download this version and install."
-                  releaseDraft: true
-                  prerelease: false
-                  args: ${{ matrix.args }}
+                  name: packages-${{ matrix.target }}
+                  path: packages
+                  if-no-files-found: error
+
+    release:
+        needs: [version, package]
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/download-artifact@v4
+              with:
+                  path: packages
+                  merge-multiple: true
+
+            - name: Create draft release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ needs.version.outputs.version }}
+                  TAG: ${{ needs.version.outputs.tag }}
+              run: |
+                  python3 packaging/latest_json.py packages "$VERSION" \
+                      "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+                  rm packages/*.sig
+                  gh release create "$TAG" packages/* \
+                      --draft \
+                      --target "$GITHUB_SHA" \
+                      --title "Step Away v$VERSION" \
+                      --notes "See the assets to download this version and install."
