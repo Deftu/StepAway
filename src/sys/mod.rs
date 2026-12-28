@@ -32,10 +32,12 @@ pub use platform::{
 };
 // Launching and updating.
 pub use platform::{claim_instance, launch_path, prepare_restart, update_target};
+// Installing and uninstalling.
+pub use platform::run_setup;
 // Windows and menus.
 pub use platform::{
     SYSTEM_DRAGS_TITLE_BAR, WINDOW_CONTROLS, install_app_menu, make_click_through,
-    overlay_window_kinds,
+    overlay_window_kinds, prefers_reduced_motion,
 };
 
 /// The minimize and close buttons that belong on this platform's title bars.

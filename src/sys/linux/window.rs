@@ -14,6 +14,11 @@ use crate::sys::WindowControls;
 pub const WINDOW_CONTROLS: WindowControls = WindowControls::Round;
 pub const SYSTEM_DRAGS_TITLE_BAR: bool = false;
 
+/// There is no setting that every desktop shares.
+pub fn prefers_reduced_motion() -> bool {
+    false
+}
+
 pub fn install_app_menu(_: &mut App) {}
 
 /// Wayland only lets layer shell surfaces sit above other windows. GNOME does not have them, so a

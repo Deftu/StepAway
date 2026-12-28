@@ -19,6 +19,8 @@ It can also wait while an app is keeping the screen on, so it won't lock you out
 
 You can download the latest pre-compiled installer for your operating system from the [Releases page](../../releases/latest).
 
+On Windows, get the file that ends in `-setup.exe`. It installs Step Away just for you unless you pick everyone, so you don't need an administrator. To install it without a window, run it with `/S`, and add `/R` to start the app afterwards. The `.msi` is there for managed computers. It has no window of its own, and updating from inside the app moves that copy over to the setup file. Windows asks for permission when that happens.
+
 ### Files
 
 | | Settings (`settings.json`) | Logs (`logs/`) |
@@ -50,6 +52,8 @@ cargo install cargo-packager --version 0.11.8 --locked
 cargo build --release
 cargo packager --release --formats nsis,wix
 ```
+
+On Windows, the setup file only unpacks `step-away.exe` and runs it with `--setup`, so the installer is part of the app. `step-away.exe --uninstall` removes it again.
 
 ---
 

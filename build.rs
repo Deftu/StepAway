@@ -9,5 +9,11 @@ fn main() {
             .set("LegalCopyright", "Deftu 2026")
             .compile()
             .expect("failed to embed Windows resources");
+
+        // Setup runs from the temporary folder, sometimes as an administrator. Without this it would
+        // load a DLL that something else left next to it instead of the one from Windows.
+        if std::env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|env| env == "msvc") {
+            println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+        }
     }
 }

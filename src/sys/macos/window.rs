@@ -1,5 +1,5 @@
 use gpui::{App, KeyBinding, Menu, MenuItem, WindowKind};
-use objc2_app_kit::NSView;
+use objc2_app_kit::{NSView, NSWorkspace};
 use raw_window_handle::RawWindowHandle;
 
 use crate::actions::Quit;
@@ -8,6 +8,10 @@ use crate::sys::WindowControls;
 
 pub const WINDOW_CONTROLS: WindowControls = WindowControls::System;
 pub const SYSTEM_DRAGS_TITLE_BAR: bool = false;
+
+pub fn prefers_reduced_motion() -> bool {
+    NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
+}
 
 /// The menu bar needs an app menu, which is also where people look for Quit.
 pub fn install_app_menu(cx: &mut App) {

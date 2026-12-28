@@ -1,68 +1,68 @@
 use gpui::{
-    AnyElement, Div, IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder,
-    px,
+    AnyElement, Div, IntoElement, ParentElement, SharedString, Styled, div, linear_color_stop,
+    linear_gradient, px, relative,
 };
 
-use crate::ui::theme::{RADIUS_LG, TextStyles, Theme};
+use crate::ui::theme::{Materials, TextStyles, Theme};
+
+const ROW_HEIGHT: f32 = 64.;
 
 /// A setting: what it is on the left, its control on the right.
 pub struct Row {
-    title: &'static str,
-    description: &'static str,
+    title: SharedString,
+    description: SharedString,
     control: AnyElement,
 }
 
 impl Row {
-    pub fn new(title: &'static str, description: &'static str, control: impl IntoElement) -> Self {
+    pub fn new(
+        title: impl Into<SharedString>,
+        description: impl Into<SharedString>,
+        control: impl IntoElement,
+    ) -> Self {
         Self {
-            title,
-            description,
+            title: title.into(),
+            description: description.into(),
             control: control.into_any_element(),
         }
     }
 }
 
-/// A titled block of the settings window.
-pub fn section(title: &str, theme: Theme) -> Div {
-    div().flex().flex_col().gap(px(8.)).child(
-        div()
-            .pl(px(4.))
-            .overline()
-            .text_color(theme.text_secondary)
-            .child(SharedString::from(title.to_uppercase())),
-    )
-}
-
-/// A bordered list with a divider between its rows.
-pub fn card(rows: impl IntoIterator<Item = Row>, theme: Theme) -> Div {
+/// A raised list of settings.
+pub fn card(rows: Vec<Row>, theme: &Theme) -> Div {
+    let height = ROW_HEIGHT * rows.len() as f32;
     div()
         .flex()
         .flex_col()
-        .border_1()
-        .border_color(theme.border_subtle)
-        .rounded(RADIUS_LG)
-        .bg(theme.background_surface)
+        .flex_none()
+        .card(height, theme)
         .children(rows.into_iter().enumerate().map(|(index, row)| {
             div()
+                .relative()
                 .flex()
                 .items_center()
                 .justify_between()
                 .gap(px(16.))
-                .min_h(px(56.))
+                .h(px(ROW_HEIGHT))
                 .px(px(16.))
-                .py(px(12.))
-                .when(index > 0, |this| {
-                    this.border_t_1().border_color(theme.border_subtle)
-                })
+                .children((index > 0).then(|| divider(theme)))
                 .child(
                     div()
                         .flex()
                         .flex_col()
-                        .child(div().body_base().child(row.title))
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .label_lg()
+                                .text_color(theme.text_primary)
+                                .child(row.title),
+                        )
                         .child(
                             div()
                                 .body_sm()
                                 .text_color(theme.text_muted)
+                                .truncate()
                                 .child(row.description),
                         ),
                 )
@@ -70,12 +70,25 @@ pub fn card(rows: impl IntoIterator<Item = Row>, theme: Theme) -> Div {
         }))
 }
 
-/// Holds a control that needs a fixed share of the row.
-pub fn row_control() -> Div {
+/// A hairline that fades out towards both ends.
+fn divider(theme: &Theme) -> Div {
+    let line = theme.border_subtle;
+    let fade = |angle| {
+        div().h_full().w(relative(0.15)).bg(linear_gradient(
+            angle,
+            linear_color_stop(line.opacity(0.), 0.),
+            linear_color_stop(line, 1.),
+        ))
+    };
+
     div()
+        .absolute()
+        .top_0()
+        .left(px(16.))
+        .right(px(16.))
+        .h(px(1.))
         .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(12.))
-        .w(px(280.))
+        .child(fade(90.))
+        .child(div().h_full().flex_1().bg(line))
+        .child(fade(270.))
 }

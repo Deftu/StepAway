@@ -4,7 +4,7 @@ use gpui::{
 };
 use std::time::Duration;
 
-use crate::ui::theme::{FONT_SANS, RADIUS_SM, TextStyles, Theme};
+use crate::ui::theme::{FONT, Materials, RADIUS_CONTROL, TextStyles, Theme};
 
 pub const TOOLTIP_DELAY: Duration = Duration::from_millis(400);
 
@@ -20,15 +20,12 @@ impl Render for Tooltip {
         let theme = Theme::of(window);
 
         div()
-            .px(px(8.))
-            .py(px(4.))
-            .border_1()
-            .border_color(theme.border_default)
-            .rounded(RADIUS_SM)
-            .bg(theme.background_elevated)
-            .shadow(theme.shadow_md())
-            .font_family(FONT_SANS)
-            .label_base()
+            .px(px(11.))
+            .py(px(7.))
+            .rounded(RADIUS_CONTROL)
+            .float(&theme)
+            .font_family(FONT)
+            .label_sm()
             .text_color(theme.text_primary)
             .child(self.0.clone())
     }

@@ -3,9 +3,15 @@
 use anyhow::{Context, Result, ensure};
 use std::fs;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::process::Command;
+use std::process::{Command, ExitCode};
 
+use crate::app::AppEvent;
 use crate::paths;
+
+/// Packages for these systems do the installing, so every launch is a normal one.
+pub fn run_setup() -> Option<ExitCode> {
+    None
+}
 
 /// Runs a program to completion and fails unless it reports success.
 pub fn run(program: &str, args: &[&str]) -> Result<()> {
@@ -18,7 +24,7 @@ pub fn run(program: &str, args: &[&str]) -> Result<()> {
 }
 
 /// Returns false when another copy is already running, after telling that copy about this launch.
-pub fn claim_instance(on_launch: impl Fn() -> bool + Send + 'static) -> bool {
+pub fn claim_instance(on_event: impl Fn(AppEvent) -> bool + Send + 'static) -> bool {
     let Some(dir) = paths::data_dir() else {
         return true;
     };
@@ -35,7 +41,7 @@ pub fn claim_instance(on_launch: impl Fn() -> bool + Send + 'static) -> bool {
         Ok(listener) => {
             std::thread::spawn(move || {
                 for connection in listener.incoming() {
-                    if connection.is_ok() && !on_launch() {
+                    if connection.is_ok() && !on_event(AppEvent::ShowSettings) {
                         break;
                     }
                 }

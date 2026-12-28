@@ -1,32 +1,29 @@
-mod action_select;
-mod quick_actions;
-mod sections;
-mod timeout_input;
+mod controls;
+mod page;
+mod pages;
+mod sidebar;
 
 use anyhow::Result;
 use gpui::{
-    App, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, Subscription, Task, TitlebarOptions, Window, WindowBounds,
-    WindowDecorations, WindowHandle, WindowOptions, div, point, px, size,
+    Animation, AnimationExt, AnyElement, App, AppContext, Context, Entity, FocusHandle,
+    IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
+    WindowOptions,
 };
 
-use super::components::section;
-use super::theme::{FONT_SANS, TextStyles, Theme};
-use super::title_bar::TitleBar;
-use crate::actions::{FocusNext, FocusPrevious};
+use super::shell;
+use super::theme::{BASE, Theme, ease};
 use crate::identity::{APP_ID, APP_NAME};
 use crate::state::AppState;
 use crate::updater::Updater;
-use action_select::ActionSelect;
-use quick_actions::QuickActions;
-use timeout_input::TimeoutInput;
+use page::Page;
+use pages::{GeneralPage, HoldOffPage, TimerPage};
+use sidebar::Sidebar;
 
 pub struct SettingsWindow {
-    state: Entity<AppState>,
-    title_bar: Entity<TitleBar>,
-    quick_actions: Entity<QuickActions>,
-    timeout_input: Entity<TimeoutInput>,
-    action_select: Entity<ActionSelect>,
+    sidebar: Entity<Sidebar>,
+    timer: Entity<TimerPage>,
+    hold_off: Entity<HoldOffPage>,
+    general: Entity<GeneralPage>,
     focus: FocusHandle,
     _subscriptions: [Subscription; 2],
 }
@@ -37,22 +34,10 @@ impl SettingsWindow {
         updater: Entity<Updater>,
         cx: &mut App,
     ) -> Task<Result<WindowHandle<Self>>> {
-        let size = size(px(760.), px(670.));
         let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size, cx))),
-            window_min_size: Some(size),
-            is_resizable: false,
-            titlebar: Some(TitlebarOptions {
-                title: Some(APP_NAME.into()),
-                appears_transparent: true,
-                traffic_light_position: Some(point(px(16.), px(13.))),
-            }),
-            app_owns_titlebar_drag: true,
-            window_decorations: Some(WindowDecorations::Client),
             app_id: Some(APP_ID.into()),
-            ..Default::default()
+            ..shell::window_options(APP_NAME, cx)
         };
-
         cx.open_window(options, |window, cx| {
             cx.new(|cx| Self::new(state, updater, window, cx))
         })
@@ -68,17 +53,17 @@ impl SettingsWindow {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
 
+        let sidebar = cx.new(|cx| Sidebar::new(updater.clone(), cx));
         Self {
-            title_bar: cx.new(|cx| TitleBar::new(updater, cx)),
-            quick_actions: cx.new(|_| QuickActions::default()),
-            timeout_input: cx.new(|cx| TimeoutInput::new(state.clone(), window, cx)),
-            action_select: cx.new(|cx| ActionSelect::new(state.clone(), window, cx)),
-            focus,
             _subscriptions: [
-                cx.observe(&state, |_, _, cx| cx.notify()),
+                cx.observe(&sidebar, |_, _, cx| cx.notify()),
                 cx.observe_window_appearance(window, |_, window, _| window.refresh()),
             ],
-            state,
+            sidebar,
+            timer: cx.new(|cx| TimerPage::new(state.clone(), window, cx)),
+            hold_off: cx.new(|cx| HoldOffPage::new(state.clone(), cx)),
+            general: cx.new(|cx| GeneralPage::new(state, updater, cx)),
+            focus,
         }
     }
 }
@@ -86,31 +71,26 @@ impl SettingsWindow {
 impl Render for SettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(window);
+        let selected = self.sidebar.read(cx).selected();
 
-        let content = div()
-            .flex()
-            .flex_col()
-            .gap(px(24.))
-            .pt(px(16.))
-            .px(px(24.))
-            .pb(px(24.))
-            .child(section("Quick Actions", theme).child(self.quick_actions.clone()))
-            .child(self.render_timer(theme, cx))
-            .children(self.render_hold_off(theme, cx))
-            .child(self.render_general(theme, cx));
-
-        div()
-            .track_focus(&self.focus)
-            .on_action(|_: &FocusNext, window, cx| window.focus_next(cx))
-            .on_action(|_: &FocusPrevious, window, cx| window.focus_prev(cx))
-            .size_full()
-            .flex()
-            .flex_col()
-            .bg(theme.background_app)
-            .font_family(FONT_SANS)
-            .body_base()
-            .text_color(theme.text_primary)
-            .child(self.title_bar.clone())
+        let content: AnyElement = match selected {
+            Page::Timer => self.timer.clone().into_any_element(),
+            Page::HoldOff => self.hold_off.clone().into_any_element(),
+            Page::General => self.general.clone().into_any_element(),
+        };
+        let page = shell::page(selected.title(), &theme)
             .child(content)
+            .with_animation(
+                selected.title(),
+                Animation::new(BASE).with_easing(ease),
+                |page, progress| page.opacity(progress),
+            );
+
+        shell::frame(&self.focus, &theme)
+            .child(shell::title_bar(Some(shell::brand(&theme)), true, &theme))
+            .child(shell::body(
+                self.sidebar.clone(),
+                shell::sheet(&theme).child(page),
+            ))
     }
 }

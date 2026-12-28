@@ -23,17 +23,28 @@ impl Action {
 
     pub fn label(self) -> &'static str {
         match self {
-            Action::Sleep => "Sleep Displays",
-            Action::Lock => "Lock OS",
-            Action::LockAndSleep => "Lock OS & Sleep Displays",
-            Action::Suspend => "Suspend System",
-            Action::Shutdown => "Shutdown System",
+            Action::Sleep => "Sleep displays",
+            Action::Lock => "Lock",
+            Action::LockAndSleep => "Lock and sleep displays",
+            Action::Suspend => "Suspend",
+            Action::Shutdown => "Shut down",
+        }
+    }
+
+    /// What it does, as the start of a sentence.
+    pub fn effect(self) -> &'static str {
+        match self {
+            Action::Sleep => "Turns off your displays",
+            Action::Lock => "Locks your computer",
+            Action::LockAndSleep => "Locks your computer and turns off the displays",
+            Action::Suspend => "Suspends your computer",
+            Action::Shutdown => "Shuts down your computer",
         }
     }
 
     pub fn warning_verb(self) -> &'static str {
         match self {
-            Action::Sleep => "Sleeping displays",
+            Action::Sleep => "Turning off displays",
             Action::Lock | Action::LockAndSleep => "Locking",
             Action::Suspend => "Suspending",
             Action::Shutdown => "Shutting down",
