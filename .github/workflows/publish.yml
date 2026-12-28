@@ -81,8 +81,19 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install -y libfontconfig-dev libfuse2 libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev
 
+            # The signing key was made with an empty password, which minisign 0.7.9 cannot open. The key has
+            # to stay the same for installed copies to accept updates, so this builds with 0.7.3 instead.
+            #
+            # appimagetool refuses an AppRun that only its owner can run, so its mode changes to 755.
             - name: Install cargo-packager
-              run: cargo install cargo-packager --version ${{ env.PACKAGER_VERSION }} --locked
+              shell: bash
+              working-directory: ${{ runner.temp }}
+              run: |
+                  curl -fsSL "https://static.crates.io/crates/cargo-packager/cargo-packager-$PACKAGER_VERSION.crate" | tar xz
+                  cd "cargo-packager-$PACKAGER_VERSION"
+                  cargo update -p minisign --precise 0.7.3
+                  sed -i.bak 's/0o764/0o755/' src/package/appimage/mod.rs
+                  cargo install --path . --locked
 
             - name: Build
               run: cargo build --release --locked --target ${{ matrix.target }}
