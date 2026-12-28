@@ -12,9 +12,10 @@ pub enum IdleEvent {
 /// Turns polls of the system idle time into events. Knows nothing about clocks or threads.
 #[derive(Default)]
 pub struct IdleTracker {
+    started: bool,
     last_raw_idle: u64,
-    /// Idle time is measured from this point instead of the last input, so that pausing or an
-    /// inhibitor restarts the countdown rather than letting it fire the moment they end.
+    /// Idle time is measured from this point instead of the last input, so that starting the app,
+    /// pausing or an inhibitor restarts the countdown rather than letting it fire right away.
     baseline: u64,
     last_idle: u64,
     warning_active: bool,
@@ -37,7 +38,8 @@ impl IdleTracker {
         let away_secs = self.last_raw_idle;
         self.last_raw_idle = raw_idle;
 
-        if input_received || raw_idle < self.baseline || settings.paused {
+        if !self.started || input_received || raw_idle < self.baseline || settings.paused {
+            self.started = true;
             self.baseline = raw_idle;
         }
 

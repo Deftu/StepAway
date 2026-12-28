@@ -23,7 +23,7 @@ pub fn overlay_window_kinds(_: &App) -> Vec<WindowKind> {
     vec![WindowKind::PopUp]
 }
 
-pub fn make_click_through(window: RawWindowHandle) {
+pub fn style_overlay(window: RawWindowHandle) {
     let RawWindowHandle::AppKit(handle) = window else {
         return;
     };

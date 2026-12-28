@@ -15,26 +15,40 @@ use windows_sys::Win32::{
         Threading::{CREATE_NO_WINDOW, GetCurrentProcess, OpenProcessToken},
     },
     UI::WindowsAndMessaging::{
-        HWND_BROADCAST, SC_MONITORPOWER, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SYSCOMMAND,
+        CreateWindowExW, DefWindowProcW, DestroyWindow, SC_MONITORPOWER, WM_SYSCOMMAND,
     },
 };
+use windows_sys::w;
+
+use super::check;
 
 const MONITOR_OFF: isize = 2;
 
 pub fn sleep_displays() -> Result<()> {
-    // A plain SendMessage broadcast waits on every top-level window, so a single hung window would
-    // block forever. The result is ignored because it also reports those windows as a failure.
-    // SAFETY: the message carries no pointers, and a null result pointer is allowed.
+    // Every window that gets this message switches the displays off, so a broadcast can switch them
+    // off again after input has woken them. A hidden window of our own does it exactly once.
+    // SAFETY: the class name is a static null-terminated string, null handles are allowed, and the
+    // window is only used on the thread that created it.
     unsafe {
-        SendMessageTimeoutW(
-            HWND_BROADCAST,
-            WM_SYSCOMMAND,
-            SC_MONITORPOWER as usize,
-            MONITOR_OFF,
-            SMTO_ABORTIFHUNG,
-            200,
+        let window = CreateWindowExW(
+            0,
+            w!("STATIC"),
+            std::ptr::null(),
+            0,
+            0,
+            0,
+            0,
+            0,
             std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null(),
         );
+        if window.is_null() {
+            return Err(io::Error::last_os_error()).context("could not create a window");
+        }
+        DefWindowProcW(window, WM_SYSCOMMAND, SC_MONITORPOWER as usize, MONITOR_OFF);
+        DestroyWindow(window);
     }
     Ok(())
 }
@@ -104,13 +118,4 @@ fn enable_shutdown_privilege() -> Result<()> {
         io::Error::from_raw_os_error(error as i32)
     );
     Ok(())
-}
-
-/// Turns the BOOL returned by a Win32 call into a result carrying the last error.
-fn check(succeeded: i32) -> io::Result<()> {
-    if succeeded == 0 {
-        Err(io::Error::last_os_error())
-    } else {
-        Ok(())
-    }
 }

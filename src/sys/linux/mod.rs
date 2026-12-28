@@ -10,6 +10,6 @@ pub use inhibitors::{
 pub use launch::{launch_path, prepare_restart, update_target};
 pub use power::{lock, shutdown, sleep_displays, suspend};
 pub use window::{
-    SYSTEM_DRAGS_TITLE_BAR, WINDOW_CONTROLS, install_app_menu, make_click_through,
-    overlay_window_kinds, prefers_reduced_motion,
+    SYSTEM_DRAGS_TITLE_BAR, WINDOW_CONTROLS, install_app_menu, overlay_window_kinds,
+    prefers_reduced_motion, style_overlay,
 };

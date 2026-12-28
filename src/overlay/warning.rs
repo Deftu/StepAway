@@ -122,7 +122,7 @@ impl Warning {
 fn pass_clicks_through(window: &mut Window) {
     window.set_input_region(Some(&[]));
     match window.window_handle() {
-        Ok(handle) => sys::make_click_through(handle.as_raw()),
+        Ok(handle) => sys::style_overlay(handle.as_raw()),
         Err(err) => log::warn!("Failed to make the overlay click-through: {err}"),
     }
 }

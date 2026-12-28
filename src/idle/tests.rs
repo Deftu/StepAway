@@ -30,7 +30,7 @@ fn run(
 #[test]
 fn warns_then_triggers_once_then_welcomes_back() {
     let mut tracker = IdleTracker::default();
-    let events = run(&mut tracker, 1..=200, &settings(), false);
+    let events = run(&mut tracker, 0..=200, &settings(), false);
 
     let warning = |remaining| IdleEvent::Warning {
         remaining,
@@ -47,10 +47,22 @@ fn warns_then_triggers_once_then_welcomes_back() {
 #[test]
 fn input_during_the_warning_cancels_it() {
     let mut tracker = IdleTracker::default();
-    run(&mut tracker, 1..=50, &settings(), false);
+    run(&mut tracker, 0..=50, &settings(), false);
 
     let events = run(&mut tracker, 0..=44, &settings(), false);
     assert_eq!(events, [(0, IdleEvent::WarningCancelled)]);
+}
+
+#[test]
+fn starting_while_already_away_begins_a_full_countdown() {
+    let mut tracker = IdleTracker::default();
+    assert_eq!(run(&mut tracker, 500..=544, &settings(), false), []);
+
+    let events = run(&mut tracker, 545..=560, &settings(), false);
+    assert_eq!(
+        events.last(),
+        Some(&(560, IdleEvent::Triggered(Action::Sleep)))
+    );
 }
 
 #[test]

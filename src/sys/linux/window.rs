@@ -37,7 +37,7 @@ pub fn overlay_window_kinds(cx: &App) -> Vec<WindowKind> {
 }
 
 /// Wayland surfaces are handled by GPUI's input region, so this only covers X11.
-pub fn make_click_through(window: RawWindowHandle) {
+pub fn style_overlay(window: RawWindowHandle) {
     let window = match window {
         RawWindowHandle::Xcb(window) => window.window.get(),
         RawWindowHandle::Xlib(window) => window.window as u32,
